@@ -40,6 +40,143 @@ The plugin coordinates these elements through a single bridge rather than introd
 
 ## What it provides
 
+## Epistemic Substrate and Foundational Dependencies
+
+Hermes Epistemic builds on a collection of independent, complementary projects. Rather than duplicating their responsibilities, it connects their capabilities through narrow runtime adapters and explicit contracts.
+
+The architecture separates source provenance, governance, mathematical identity, structural relationships, and information transformation.
+
+### SourceKernel — Source and Observation Foundation
+
+[SourceKernel](https://github.com/starwalkerz/SourceKernel) provides the source and observation foundation.
+
+It establishes explicit representations for:
+
+- Source identity and source descriptors.
+- Source acquisition and provenance.
+- Immutable observations.
+- Observation validation.
+- Relationships between observations and their originating sources.
+- Explicit adapter selection and incremental validation.
+
+Hermes Epistemic uses this foundation to represent information obtained through tools and external data endpoints.
+
+The distinction between a source and an observation is fundamental: recording an observation does not establish that its contents are true, accurate, complete, or trustworthy.
+
+Hermes Epistemic preserves this distinction throughout its execution and audit lifecycle.
+
+SourceKernel remains an independent substrate. Hermes Epistemic adapts to its existing contracts rather than modifying or reimplementing its responsibilities.
+
+### REFLEXIVE — Governance and Evidence Foundation
+
+[REFLEXIVE](https://github.com/starwalkerz/Reflexive-) provides the governance and evidence-oriented foundation.
+
+It supplies conceptual and structural foundations for:
+
+- Assertions and references.
+- Evidence representation.
+- Transformation records.
+- Explicit contracts.
+- Contract validation.
+- Governance and audit ledgers.
+
+Hermes Epistemic uses this layer to structure the relationship between assertions, supporting evidence, transformations, and recorded execution events.
+
+This makes it possible to distinguish what an agent asserts, what evidence is available, which transformations have occurred, and which contracts have been evaluated.
+
+REFLEXIVE is not an LLM or an independent truth oracle. Its purpose is explicit governance, evidence organization, and contract-based validation.
+
+### Logos — Mathematical Identity and Capability Representation
+
+[Logos-Spermatikos](https://github.com/starwalkerz/Logos-Spermatikos) provides prime-based mathematical identity and composition primitives.
+
+Hermes Epistemic uses prime divisibility as a deterministic mechanism for representing and evaluating capability relationships.
+
+This provides a compact mathematical foundation for capability identity and operation gating.
+
+Prime representation alone does not grant authority. Authorization still depends on explicit capability definitions, registered mappings, and the applicable validation contracts.
+
+### Relational Topology — Structural Relationships
+
+The relational topology layer provides structural validation of relationships between entities, capabilities, and recorded information.
+
+It distinguishes:
+
+- Membership from connectivity.
+- Directed from undirected relationships.
+- Typed relationships from untyped associations.
+- Structural properties from authorization decisions.
+
+Topology guards report structural facts and evaluate explicitly defined constraints. They do not independently authorize tool execution.
+
+### Zeta_Transformation — Information Transformation and Entropy
+
+[Zeta_Transformation](https://github.com/starwalkerz/Zeta_Transformation) provides the mathematical foundation for quantitative analysis of information transformation.
+
+Hermes Epistemic uses this substrate in its information-compression and compaction analysis.
+
+The intended measurement is the exact entropy loss between representations, calculated using rational arithmetic (`Fraction`) rather than approximate floating-point comparisons.
+
+This provides quantitative evidence about information discarded during a transformation.
+
+Entropy measurements do not establish semantic equivalence, truth, or the importance of retained information. They describe a measurable property of the transformation.
+
+## How the Substrates Work Together
+
+The projects have separate responsibilities and are connected through Hermes Epistemic's integration boundary.
+
+| Substrate | Primary responsibility | Hermes Epistemic use |
+|---|---|---|
+| SourceKernel | Sources, observations and provenance | Source-aware observation construction and validation |
+| REFLEXIVE | Assertions, evidence, contracts and governance | Evidence relationships and governance records |
+| Logos | Prime-based identities and composition | Capability representation and divisibility checks |
+| Relational topology | Structural relationships | Optional topology constraints |
+| Zeta_Transformation | Mathematical information transformation | Quantitative entropy-loss analysis |
+| Hermes Agent | Agent runtime and tool execution | Host SDK and execution lifecycle |
+
+No substrate is replaced by another. Each provides a distinct mathematical or operational responsibility.
+
+## Execution and Evidence Lifecycle
+
+The combined architecture follows a consistent lifecycle:
+
+1. Hermes Agent initiates a tool operation through its existing SDK.
+2. Hermes Epistemic identifies the applicable adapter and operation.
+3. Capability identities and their explicit mappings are evaluated using the Logos-based representation.
+4. Applicable REFLEXIVE contracts and optional relational topology constraints are evaluated.
+5. The host runtime retains responsibility for executing approved operations.
+6. SourceKernel contracts are used to represent source identity, provenance, and resulting observations.
+7. Hermes Epistemic constructs immutable execution observations.
+8. REFLEXIVE provides the governance and evidence framework for recording and relating relevant events.
+9. The plugin's append-only audit ledger preserves its recorded execution history.
+10. Where information transformation or compaction is involved, Zeta_Transformation provides quantitative entropy-loss analysis.
+
+The result is a layered integration in which execution, authorization, observation, evidence, and information transformation remain distinct.
+
+## Architectural Independence
+
+All substrate repositories remain independently maintained projects.
+
+Hermes Epistemic does not modify:
+
+- Hermes Agent.
+- SourceKernel.
+- REFLEXIVE.
+- Logos-Spermatikos.
+- Zeta_Transformation.
+
+Integration occurs within Hermes Epistemic through its own adapters and bridge.
+
+This preserves independent development, clear ownership, replaceable integration boundaries, and the ability to evolve each mathematical substrate without restructuring the Hermes Agent host.
+
+## Architectural Objective
+
+The objective is to give Hermes Agent an additional epistemic infrastructure for representing capabilities, evaluating explicit contracts, preserving provenance, recording evidence, and examining information transformations.
+
+It does not attempt to make the agent inherently truthful or autonomous.
+
+Instead, it makes the processes surrounding tool use and information handling more explicit, structured, measurable, and auditable.
+
 ### 1. Capability authorization
 
 Hermes Epistemic provides an explicit capability model for determining which operations are authorized.
