@@ -1,0 +1,7 @@
+name: hermes-epistemic
+version: "0.1.0"
+description: Capability authorization, epistemic observations, and append-only provenance for Hermes Agent.
+license: MIT
+provides_hooks:
+  - pre_tool_call
+  - post_tool_call
