@@ -2,286 +2,253 @@
 
 **Version:** 0.1.0  
 **License:** MIT  
-**Python:** 3.11+  
-**Host:** Hermes Agent 1.1.0+ (Python Plugin SDK)
+**Runtime:** Hermes Agent  
+**Language:** Python 3.11+
 
-Hermes Epistemic is a standalone Hermes Agent plugin and a small Python library for explicit capability authorization, runtime-adapter contracts, epistemic observations, and append-only provenance.
+## Introduction
 
-It extends Hermes Agent without replacing or modifying its architecture.
+Hermes Epistemic is an independent epistemic integration plugin for [Hermes Agent](https://github.com/NousResearch/hermes-agent).
 
-## Architectural boundary
+It provides a structured mechanism for evaluating tool operations, enforcing explicit capability authorization, recording execution outcomes, and preserving an auditable history of runtime activity.
 
-Hermes Agent remains responsible for:
+The plugin introduces an epistemic layer between the agent's decision to invoke a tool and the host runtime's execution of that tool.
 
-- Tool registration and discovery.
-- Tool argument validation.
-- Tool dispatch and execution.
-- Runtime lifecycle and session management.
+Its purpose is to make tool interactions more accountable, inspectable, and traceable without replacing the underlying agent architecture.
 
-Hermes Epistemic provides:
+Hermes Epistemic operates through the documented Hermes SDK integration interfaces. Hermes Agent remains responsible for tool registration, execution, permissions, lifecycle management, and runtime dispatch.
 
-- Explicit agent and tool identities.
-- Prime-backed capability definitions, assignments, and requirements.
-- Pre-dispatch authorization through the Hermes SDK.
-- Optional relational topology guards at the bridge boundary.
-- Immutable observation records.
-- An append-only, hash-chained audit ledger.
-- Post-dispatch result records linked to their authorization events.
+The plugin does not modify, fork, or replace Hermes Agent.
 
-The SDK integration does **not** execute Hermes tools through `RuntimeAdapter`. It authorizes the host's proposed tool call and then observes the result Hermes reports. The adapter registry remains an independent integration boundary for runtimes that intentionally use the bridge's adapter execution path.
+## What Hermes Epistemic does
 
-Capability primes are identifiers in a declared capability model. They are not cryptographic credentials, signatures, or proof of agent authenticity.
+Hermes Epistemic establishes two complementary observation boundaries around tool execution.
 
-The audit ledger provides tamper-evident structure through its hash chain. It does not independently establish the truth of observations, the authenticity of a runtime, or the correctness of a tool result.
+**Before execution**, it evaluates whether the requested operation is represented by an available adapter and whether the operation has the required capability authorization.
 
-## Repository layout
+**After execution**, it constructs an immutable observation of the outcome and records the corresponding audit information.
+
+This creates a traceable relationship between:
+
+- The requested operation.
+- The adapter responsible for handling it.
+- The capability authorizing the operation.
+- The execution outcome.
+- The resulting observation.
+- The associated audit record.
+
+The plugin coordinates these elements through a single bridge rather than introducing a replacement execution engine.
+
+## What it provides
+
+### 1. Capability authorization
+
+Hermes Epistemic provides an explicit capability model for determining which operations are authorized.
+
+Capabilities are represented using namespace-qualified identities and prime-backed mappings.
+
+The authorization layer supports:
+
+- Explicit capability registration.
+- Capability-to-adapter identity mappings.
+- Deterministic capability verification.
+- Validation of operation requirements.
+- Denial of unauthorized operations.
+
+Prime-backed identities provide a deterministic mathematical representation for capability relationships. They do not independently grant permissions or replace the authorization rules.
+
+### 2. Runtime adapters
+
+Adapters provide the translation boundary between Hermes tool operations and Hermes Epistemic's internal contracts.
+
+They allow the plugin to work with runtime capabilities without taking ownership of the underlying tools.
+
+The adapter layer provides:
+
+- Explicit adapter registration and lookup.
+- Operation validation.
+- Capability identity mapping.
+- Runtime request translation.
+- Structured execution results.
+
+The host remains responsible for executing the actual tool.
+
+### 3. Immutable observations
+
+The observation subsystem represents execution outcomes as structured, immutable records.
+
+Observations preserve the relationship between an operation, its execution result, and its associated provenance.
+
+They provide a consistent representation for subsequent auditing and inspection.
+
+### 4. Relational topology guards
+
+The optional topology guard provides an additional structural validation boundary for relationships between registered entities and capabilities.
+
+It allows relational constraints to participate in operation verification without making a graph framework or external topology service mandatory.
+
+Topology checks complement capability authorization; they do not replace it.
+
+### 5. Memory journal
+
+The memory journal provides structured records and route-based associations for preserving relevant execution history.
+
+It supports the organization and retrieval of recorded relationships without requiring an external vector database or embedding service.
+
+### 6. Entropy auditing
+
+The entropy audit subsystem provides an additional audit boundary for examining information-related integrity and consistency.
+
+It is separate from the primary authorization mechanism and does not independently establish the authenticity of external information.
+
+### 7. Append-only audit ledger
+
+The ledger records audit events as an append-only history.
+
+It provides a persistent record of the events represented by the plugin, supporting traceability and subsequent inspection.
+
+The ledger is designed around deterministic records and explicit provenance rather than implicit agent memory.
+
+## How it works
+
+The integration follows the Hermes SDK lifecycle.
 
 ```text
-hermes-epistemic/
-├── __init__.py
-├── plugin.yaml
-├── pyproject.toml
-├── README.md
-├── LICENSE
-├── src/
-│   └── hermes_epistemic/
-│       ├── __init__.py
-│       ├── adapters.py
-│       ├── bridge.py
-│       ├── capabilities.py
-│       ├── entropy_audit.py
-│       ├── hermes_plugin.py
-│       ├── ledger.py
-│       ├── memory_journal.py
-│       ├── observations.py
-│       ├── primitives.py
-│       └── topology_guard.py
-└── tests/
-    ├── test_adapters.py
-    ├── test_capabilities.py
-    ├── test_entropy_audit.py
-    ├── test_ledger.py
-    ├── test_memory_journal.py
-    ├── test_observations.py
-    ├── test_primitives.py
-    └── test_topology_guard.py
+              Hermes Agent
+                   |
+                   |
+            Tool invocation
+                   |
+                   v
+             tool.before_call
+                   |
+                   v
+            Hermes Epistemic
+                   |
+          +--------+--------+
+          |                 |
+          v                 v
+    Adapter lookup    Capability checks
+          |                 |
+          +--------+--------+
+                   |
+                   v
+           Optional topology
+                checks
+                   |
+                   v
+           Authorization
+                   |
+          +--------+--------+
+          |                 |
+       Approved           Denied
+          |                 |
+          v                 v
+    Host executes      Tool blocked
+       operation
+          |
+          v
+       tool.finished
+          |
+          v
+    Immutable observation
+          |
+          v
+     Append-only ledger
 ```
+
+The sequence preserves the host's execution authority.
+
+Hermes Epistemic evaluates and records operations; Hermes Agent executes them.
+
+## Architecture
+
+The project is organized into independent internal components:
+
+| Module | Responsibility |
+|---|---|
+| `primitives.py` | Immutable values, identities and canonical representations |
+| `capabilities.py` | Capability definitions and authorization |
+| `adapters.py` | Runtime adapter contracts |
+| `observations.py` | Structured execution observations |
+| `topology_guard.py` | Optional relational validation |
+| `memory_journal.py` | Memory records and route associations |
+| `entropy_audit.py` | Information-related auditing |
+| `ledger.py` | Append-only audit recording |
+| `bridge.py` | Integration orchestration |
+| `hermes_plugin.py` | Hermes SDK lifecycle integration |
+
+The bridge coordinates the internal components while keeping their responsibilities separate.
 
 ## Installation
 
-The recommended personal plugin directory is:
+Hermes Epistemic is installed as an independent Hermes Agent plugin.
+
+Place the plugin directory in:
 
 ```text
 ~/.hermes/plugins/hermes-epistemic/
 ```
 
-Clone the repository directly into that directory:
+The directory should contain the repository's plugin manifest, package metadata, source package, and required installation files.
+
+From the Hermes Agent environment, validate and install the plugin using the supported plugin commands:
 
 ```bash
-mkdir -p ~/.hermes/plugins
-git clone https://github.com/OWNER/hermes-epistemic.git \
-  ~/.hermes/plugins/hermes-epistemic
+hermes plugins manifest
+hermes plugins validate --require-sdk
+hermes plugins install
+hermes plugins enable
 ```
 
-Replace `OWNER` with the GitHub account or organization that hosts the repository.
+Consult the Hermes Agent documentation for the applicable plugin installation and SDK requirements.
 
-Alternatively, copy the repository directory into `~/.hermes/plugins/` and ensure its directory name is `hermes-epistemic`.
+## Design principles
 
-Project-local plugins may be placed in:
+Hermes Epistemic follows a deliberately minimal architecture.
 
-```text
-<project>/.hermes/plugins/hermes-epistemic/
-```
+- **Independent integration:** Hermes Agent remains unchanged.
+- **Explicit authority:** capabilities must be represented and verified.
+- **Deterministic foundations:** identities, serialization and validation follow explicit contracts.
+- **Separation of concerns:** adapters, authorization, observations and auditing remain distinct.
+- **Minimal dependencies:** the internal implementation uses the Python standard library.
+- **Optional structural validation:** topology checks do not become mandatory infrastructure.
+- **Traceable execution:** operations and their recorded outcomes remain associated.
+- **Fail-closed authorization:** mandatory authorization failures do not silently become approvals.
 
-Hermes project-local plugin loading is disabled by default. Enable it only for repositories you trust, using the host's documented `HERMES_ENABLE_PROJECT_PLUGINS` setting.
+The plugin does not require an external database, vector store, graph engine, or model provider as a mandatory runtime dependency.
 
-The plugin uses the Hermes SDK supplied by the host. It does not install or vendor Hermes Agent, and it has no mandatory third-party Python runtime dependencies for its core authorization and ledger path.
+## What Hermes Epistemic is not
 
-## Hermes SDK compatibility
+Hermes Epistemic is not:
 
-The SDK integration uses the public `hermes_sdk` API:
+- A replacement for Hermes Agent.
+- An alternative tool execution engine.
+- A replacement for the host permission system.
+- An autonomous agent or reasoning model.
+- A guarantee that external information is truthful.
+- A distributed consensus or cryptographic identity infrastructure.
+- A substitute for operating-system security boundaries.
 
-- `Plugin` and `tool.before_call` for pre-dispatch authorization.
-- `ToolBlock` to deny calls when authorization or audit persistence fails.
-- `tool.finished` to observe completed, failed, or blocked tool calls.
-- `SetupContext` and `HookContext.services` to access profile settings and plugin state.
+It provides an additional, explicit epistemic and authorization layer within the host's existing execution lifecycle.
 
-The SDK is currently documented as beta and requires Hermes Agent 1.1.0 or later. Use the SDK shipped with the Hermes installation that will load the plugin.
+## Testing and verification
 
-## Configuration
+The repository includes unit and integration tests for its internal components.
 
-Configure the plugin's settings in the active Hermes profile under the plugin entry `hermes-epistemic`. The SDK's `SettingsService` reads the plugin's `settings` block.
+The initial source-tree baseline discovered 464 tests, with 3 errors and 1 skipped test.
 
-The required settings are:
+The three errors concern:
 
-| Setting | Meaning |
-|---|---|
-| `agent_identity` | Identity of the agent whose calls are being authorized. |
-| `capability_definitions` | Declared capability identities and unique prime identifiers. |
-| `capability_assignments` | Explicit capability assignments for agents. |
-| `tool_requirements` | Required capability primes for each tool identity. |
-| `capability_identities` | Explicit names-to-capability-identity mapping used by the bridge. |
-| `tool_identities` | Explicit mapping from Hermes tool names to tool identities. |
+1. Capability-registry validation ordering.
+2. An unavailable `transformation.information` import.
+3. A memory-journal route whose final record does not match its declared target.
 
-Example configuration shape:
+These are documented as outstanding verification issues rather than hidden by weakening validation or introducing undeclared dependencies.
 
-```yaml
-plugins:
-  entries:
-    hermes-epistemic:
-      enabled: true
-      settings:
-        agent_identity:
-          namespace: agent
-          identifier: hermes
+Python syntax compilation has passed. Full test-suite verification and Hermes SDK manifest validation remain outstanding.
 
-        capability_definitions:
-          - identity:
-              namespace: capability
-              identifier: filesystem.read
-            prime: 2
+## License
 
-        capability_assignments:
-          - assignment_id:
-              namespace: assignment
-              identifier: hermes-default
-            agent:
-              namespace: agent
-              identifier: hermes
-            issued_by:
-              namespace: authority
-              identifier: local-root
-            primes: [2]
+Hermes Epistemic is released under the MIT License.
 
-        tool_requirements:
-          - tool:
-              namespace: tool
-              identifier: read_file
-            required_primes: [2]
-
-        capability_identities:
-          filesystem.read:
-            namespace: capability
-            identifier: filesystem.read
-
-        tool_identities:
-          read_file:
-            namespace: tool
-            identifier: read_file
-```
-
-This is an illustrative configuration, not a grant that should be copied blindly into a production profile. Replace the example identities and assignments with the authority model appropriate to the deployment. Configure only the Hermes tool names that should be governed by this plugin.
-
-### Identity format
-
-Each configured identity is represented as:
-
-```yaml
-namespace: tool
-identifier: read_file
-```
-
-The namespace and identifier are validated by the core `Identity` type.
-
-### Tool identity mapping
-
-`tool_identities` maps the exact Hermes tool name received by the SDK hook to its configured `Identity`.
-
-This replaces the legacy adapter-oriented `tool_bindings` setting for the Hermes SDK integration. Do not configure an adapter ID or operation name for a tool that Hermes itself dispatches. Adapter operation mappings belong to the separate `Bridge.execute()` path.
-
-### Capability assignment rules
-
-- Capability primes must be valid, unique prime numbers.
-- Each assignment ID, agent identity, and issuer identity is an `Identity`.
-- Assignment prime lists and requirement prime lists must be sorted and unique.
-- Every assigned or required prime must exist in the capability definitions.
-- The plugin fails closed when configuration is invalid or a tool name has no explicit identity mapping.
-
-## Authorization and audit lifecycle
-
-For each proposed tool call:
-
-1. Hermes validates and prepares the tool call.
-2. `tool.before_call` resolves the configured tool identity.
-3. Hermes Epistemic fingerprints the arguments and asks `Bridge.authorize_tool()` for a decision.
-4. The bridge appends either `hermes.tool.authorized` or `hermes.tool.denied`.
-5. The plugin persists the ledger and pending correlation before returning.
-6. If authorization is denied, or configuration/state/audit handling fails, the plugin returns `ToolBlock`.
-7. If authorization succeeds, the plugin returns `None`; Hermes performs its normal dispatch.
-
-When Hermes reports the outcome through `tool.finished`:
-
-1. The plugin resolves the pending authorization by the exact `tool_call_id`.
-2. It fingerprints the JSON result when possible.
-3. It appends a `hermes.tool.result` event with provenance pointing to the authorization event.
-4. It persists the updated ledger and removes the pending correlation.
-
-A result hook runs after the external action. A failure to record a result cannot reverse that action. The plugin logs such failures and leaves the persisted pending correlation available for a repeated result event to retry.
-
-The state envelope is stored through Hermes `StateService`, separately from plugin settings. Correlations are keyed by `tool_call_id`; task, session, and conversation identifiers are metadata only.
-
-## State and integrity
-
-The ledger is append-only within its API and hash-chained. Restoring persisted state verifies the ledger structure and event fingerprints. Invalid or unsupported stored state causes the plugin to fail closed; it does not silently replace a damaged ledger with an empty one.
-
-The plugin serializes hook state transactions within its process. Deployments that run multiple independent plugin processes against a shared state backend should additionally ensure that the host state service provides suitable transaction or single-writer semantics.
-
-## Core library modules
-
-- `primitives.py` — identities, immutable JSON values, canonical serialization, and fingerprints.
-- `capabilities.py` — capability definitions, assignments, requirements, and authorization decisions.
-- `adapters.py` — declared runtime adapter contracts and deterministic registry.
-- `bridge.py` — authorization, optional topology validation, adapter execution, observation construction, and audit orchestration.
-- `observations.py` — immutable observation and source records.
-- `topology_guard.py` — finite relational topology snapshots and validation.
-- `ledger.py` — append-only event records and hash-chain integrity.
-- `memory_journal.py` — memory traversal and preserved-route records.
-- `entropy_audit.py` — finite information-loss measurement integration.
-
-`entropy_audit.py` currently integrates with the separate `transformation` package. That optional module is not imported by the Hermes SDK authorization path. The core plugin path and other core modules use the Python standard library.
-
-## Development and tests
-
-The project has no mandatory runtime dependency list. Build tooling uses setuptools.
-
-From the repository root:
-
-```bash
-python -m unittest discover -s tests -v
-python -m compileall -q src tests
-```
-
-The entropy audit tests require the separate `transformation` package because the tests construct its `FiniteDistribution` and `FiniteMapping` types.
-
-## Validate the Hermes plugin
-
-Run these commands from the directory containing the repository, using the Hermes installation that will load it:
-
-```bash
-hermes plugins manifest ./hermes-epistemic
-hermes plugins manifest ./hermes-epistemic --check
-hermes plugins validate ./hermes-epistemic --require-sdk
-```
-
-The manifest command derives the declared SDK hook metadata from the exported `plugin` object. Review and commit any manifest changes it makes. `--check` verifies that the committed manifest matches the SDK declarations; it does not update it.
-
-Then restart Hermes and confirm the plugin is listed:
-
-```bash
-hermes plugins list
-hermes plugins show hermes-epistemic
-```
-
-Test first in a disposable Hermes profile. Verify both an authorized call and a denied call, and inspect the persisted plugin state before using the plugin in an important environment.
-
-## Scope and limitations
-
-Hermes Epistemic is an authorization and provenance extension. It is not:
-
-- A replacement for Hermes Agent's tool registry or dispatcher.
-- A runtime identity provider or cryptographic credential system.
-- A guarantee that tool outputs are true.
-- A replacement for host-level permissions, sandboxing, or operator review.
-- A cryptographic signature or remote tamper-proof storage service.
-
-The MIT-licensed core is designed to remain small, deterministic, and independent of vendor-specific runtime implementations.
+See [LICENSE](LICENSE) for details.
